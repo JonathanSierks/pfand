@@ -1,0 +1,32 @@
+services:
+  database:
+    image: postgres:18
+    environment:
+      # local development only, never reuse these credentials anywhere else
+      POSTGRES_USER: pfand
+      POSTGRES_PASSWORD: pfand_local_only
+      POSTGRES_DB: pfand
+    ports:
+      - "5432:5432"
+    volumes:
+      - database_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pfand -d pfand"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://pfand:pfand_local_only@database:5432/pfand
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/code
+    depends_on:
+      database:
+        condition: service_healthy
+
+volumes:
+  database_data:
